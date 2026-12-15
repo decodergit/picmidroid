@@ -46,8 +46,6 @@
 
 ![Таблица рекордов (пример)](docs/screenshot-records.png)
 
-![Настройки размера сетки](docs/screenshot-settings.png)
-
 ## Рекорды
 
 Открываются из меню «⋮» → «Рекорды». Для каждого размера сетки хранится
@@ -77,17 +75,26 @@
 # sdk.dir=/path/to/android-sdk
 export JAVA_HOME=/path/to/jdk-17
 
-./gradlew testDebugUnitTest      # юнит-тесты логики и подсказок
+./gradlew testDebugUnitTest      # юнит-тесты логики, рекордов и сохранений
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
+
+# инструментальный тест сохранения (нужен подключённый телефон/эмулятор):
+./gradlew assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w \
+  -e class io.github.decodergit.picmidark.PersistenceTest \
+  io.github.decodergit.picmidark.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 APK устанавливается через `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 или копированием на телефон. Минимальная версия Android — 8.0 (API 26).
 
-Проверено: юнит-тесты `GameEngine`, `Streaks`, `GridSizing` и кодека рекордов,
-сборка debug APK, установка и запуск на эмуляторе Android 15. Эмулятор в этом
-окружении работает без KVM в программном режиме TCG, поэтому скриншоты и
-нажатия проверялись с задержками; на реальном телефоне всё работает с
+Проверено: 37 юнит-тестов (`GameEngine`, `Streaks`, `GridSizing`, кодеки
+рекордов и сохранённой партии), сборка debug APK и инструментальный тест
+`PersistenceTest` на Android: настройки перечитываются новым ViewModel, а
+незаконченная партия восстанавливается с полем, режимом, историей отмены и
+таймером. Эмулятор в этом окружении работает без KVM в программном режиме
+TCG, поэтому проверка шла с задержками; на реальном телефоне всё работает с
 обычной скоростью.
 
 ### Структура
@@ -95,9 +102,10 @@ APK устанавливается через `adb install -r app/build/outputs/
 ```
 app/src/main/java/io/github/decodergit/picmidark/
   core/          логика Picmi: BoardMap, GameEngine, Streaks, GridSizing
-  ui/            Compose-экран, доска, настройки, тема
-  GameViewModel.kt  партия, таймер, жесты, настройки размера
+  ui/            Compose-экран, доска, миниатюра, рекорды, настройки, тема
+  GameViewModel.kt  партия, таймер, жесты, сохранение и восстановление
 app/src/test/    юнит-тесты (портированные streaks-тесты Picmi + свои)
+app/src/androidTest/  инструментальный тест сохранения партии и настроек
 design/concepts/ макеты из первого обсуждения
 ```
 
