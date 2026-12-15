@@ -21,6 +21,9 @@ data class BoardSnapshot(
 
 data class HintResult(val cell: CellPos, val target: CellState)
 
+/** Один шаг отмены: координата и состояние, которое там было. */
+data class CellChange(val x: Int, val y: Int, val previous: CellState)
+
 /**
  * Одна партия: решение, состояние игрока, отмена и подсказки.
  *
@@ -38,7 +41,7 @@ class GameEngine(
 
     private val state = Array(width * height) { CellState.Nothing }
     private val streaks = Streaks(solution, state)
-    private val undoStack = ArrayDeque<UndoAction>()
+    private val undoStack = ArrayDeque<CellChange>()
     private var boxCount = 0
 
     var finished: Boolean = false
@@ -48,7 +51,29 @@ class GameEngine(
 
     val canUndo: Boolean get() = !finished && undoStack.isNotEmpty()
 
-    private data class UndoAction(val x: Int, val y: Int, val previous: CellState)
+    /** Текущее поле и историю отмены — для сохранения партии. */
+    fun exportCells(): List<CellState> = state.toList()
+
+    fun exportUndo(): List<CellChange> = undoStack.toList()
+
+    /** Восстановить сохранённую незаконченную партию. */
+    fun restoreSnapshot(cells: List<CellState>, undo: List<CellChange>) {
+        require(!finished) { "cannot restore into a finished game" }
+        require(cells.size == width * height) { "cells size mismatch" }
+        require(undo.all { inBounds(it.x, it.y) }) { "undo cell out of bounds" }
+
+        undoStack.clear()
+        undoStack.addAll(undo)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                state[y * width + x] = cells[y * width + x]
+            }
+        }
+        boxCount = state.count { it == CellState.Box }
+        streaks.updateAll()
+        won = false
+        finished = false
+    }
 
     fun stateAt(x: Int, y: Int): CellState = state[y * width + x]
 
@@ -127,7 +152,7 @@ class GameEngine(
         val current = state[index]
         if (current == next) return false
 
-        undoStack.addLast(UndoAction(x, y, current))
+        undoStack.addLast(CellChange(x, y, current))
         if (current == CellState.Box) boxCount--
         if (next == CellState.Box) boxCount++
         state[index] = next

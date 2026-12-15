@@ -77,11 +77,6 @@ fun SettingsScreen(
 
     val safeCols = cols.coerceIn(GridSizing.MIN_SIZE, maxCols)
     val safeRows = rows.coerceIn(GridSizing.MIN_SIZE, maxRows)
-    val changed = if (auto) {
-        !settings.auto
-    } else {
-        settings.auto || safeCols != settings.cols || safeRows != settings.rows
-    }
 
     Column(
         modifier = Modifier
@@ -164,7 +159,10 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = auto,
-                        onCheckedChange = { auto = it },
+                        onCheckedChange = {
+                            auto = it
+                            viewModel.updateSettings(it, safeCols, safeRows)
+                        },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = PicmiAccentDark,
@@ -180,13 +178,14 @@ fun SettingsScreen(
 
                 if (auto) {
                     Text(
-                        text = if (settings.auto && state.hasGame) {
-                            "Сейчас подобрано: ${state.cols} × ${state.rows}"
+                        text = if (settings.auto) {
+                            "Следующая игра подберёт сетку под экран автоматически. Текущая партия: ${state.cols} × ${state.rows}."
                         } else {
-                            "Размер будет подобран заново при применении."
+                            "Авторазмер сохранён и применится к следующей игре."
                         },
                         color = PicmiMuted,
                         fontSize = 13.sp,
+                        lineHeight = 19.sp,
                     )
                     Spacer(Modifier.height(8.dp))
                 } else {
@@ -195,14 +194,20 @@ fun SettingsScreen(
                         value = safeCols,
                         min = GridSizing.MIN_SIZE,
                         max = maxCols,
-                        onChange = { cols = it },
+                        onChange = {
+                            cols = it
+                            viewModel.updateSettings(auto, it, safeRows)
+                        },
                     )
                     SizeStepper(
                         label = "Строки",
                         value = safeRows,
                         min = GridSizing.MIN_SIZE,
                         max = maxRows,
-                        onChange = { rows = it },
+                        onChange = {
+                            rows = it
+                            viewModel.updateSettings(auto, safeCols, it)
+                        },
                     )
                     Text(
                         text = "Для этого экрана помещается до $maxCols столбцов и до $maxRows строк: клетка останется не меньше ${GridSizing.MIN_CELL_DP.toInt()} dp. Размер больше поставить нельзя.",
@@ -216,7 +221,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Изменение размера начинает новую случайную игру. Текущая партия будет заменена.",
+                text = "Настройки сохраняются сразу. Новый размер применится к следующей новой игре, текущая партия продолжится.",
                 color = PicmiMuted,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -225,10 +230,7 @@ fun SettingsScreen(
         }
 
         Button(
-            onClick = {
-                viewModel.applySettings(auto, safeCols, safeRows)
-                onClose()
-            },
+            onClick = onClose,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
@@ -240,7 +242,7 @@ fun SettingsScreen(
             ),
         ) {
             Text(
-                text = if (changed) "Применить и начать игру" else "Готово",
+                text = "Готово",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )

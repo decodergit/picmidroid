@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.decodergit.picmidark.core.BoardMap
 import io.github.decodergit.picmidark.core.CellPos
 import io.github.decodergit.picmidark.core.CellState
 import io.github.decodergit.picmidark.core.GameEngine
@@ -21,6 +22,8 @@ import io.github.decodergit.picmidark.core.GridSize
 import io.github.decodergit.picmidark.core.GridSizing
 import io.github.decodergit.picmidark.core.PaintMode
 import io.github.decodergit.picmidark.core.RecordsCodec
+import io.github.decodergit.picmidark.core.SavedGame
+import io.github.decodergit.picmidark.core.SavedGameCodec
 import io.github.decodergit.picmidark.core.Streak
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -107,6 +110,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         var direction: DragDirection? = null,
     )
 
+    init {
+        // Записать даже дефолтные настройки: они всегда должны быть на диске.
+        saveSettings()
+        restoreSavedGame()
+    }
+
     // ── размер площадки и запуск партии ─────────────────────────────────────
 
     /** Вызвать, когда Compose узнал размер игровой области (в dp). */
@@ -158,28 +167,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         refreshUi()
     }
 
-    /** Новая случайная партия того же размера. */
+    /** Новая случайная партия с актуальными настройками размера. */
     fun newGame() {
-        val area = playArea ?: return
-        val current = engine
-        if (current == null) {
-            startGameFromSettings()
-            return
-        }
-        val minCell = if (settings.auto) GridSizing.AUTO_CELL_DP else GridSizing.MIN_CELL_DP
-        startGame(current.width, current.height, area, minCell)
+        if (playArea == null) return
+        startGameFromSettings()
     }
 
     // ── настройки размера ────────────────────────────────────────────────────
 
-    fun applySettings(
+    /**
+     * Сохраняет настройку сразу и не трогает текущую партию. Новый размер
+     * применится к следующей новой игре; незаконченная игра продолжится.
+     */
+    fun updateSettings(
         auto: Boolean,
         cols: Int,
         rows: Int,
-    ): Boolean {
-        val area = playArea ?: return false
-        val maxCols = GridSizing.maxFittingColumns(area.widthDp)
-        val maxRows = GridSizing.maxFittingRows(area.heightDp)
+    ) {
+        val area = playArea
+        val maxCols = area?.let { GridSizing.maxFittingColumns(it.widthDp) }
+            ?: GridSizing.MAX_SIZE
+        val maxRows = area?.let { GridSizing.maxFittingRows(it.heightDp) }
+            ?: GridSizing.MAX_SIZE
         val normalized = if (auto) {
             // Ручные значения сохраняем на случай выключения авторежима.
             GridSettings(auto = true, cols = settings.cols, rows = settings.rows)
@@ -190,12 +199,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 rows = rows.coerceIn(GridSizing.MIN_SIZE, maxRows),
             )
         }
-        if (normalized == settings) return false
+        if (normalized == settings) return
         settings = normalized
         saveSettings()
         if (auto) autoDims = null
-        startGameFromSettings()
-        return true
     }
 
     private fun loadSettings(): GridSettings {
@@ -211,7 +218,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .putBoolean(KEY_AUTO, settings.auto)
             .putInt(KEY_COLS, settings.cols)
             .putInt(KEY_ROWS, settings.rows)
-            .apply()
+            .commit()
     }
 
     private fun loadRecords(): List<GameRecord> =
@@ -223,6 +230,65 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit()
             .putString(KEY_RECORDS, RecordsCodec.encode(updated))
             .apply()
+    }
+
+    private fun saveCurrentGame() {
+        val game = engine
+        if (game == null || game.finished) {
+            clearSavedGame()
+            return
+        }
+        val saved = SavedGame(
+            width = game.width,
+            height = game.height,
+            solutionMask = game.solution.toMask(),
+            cells = game.exportCells(),
+            undo = game.exportUndo(),
+            mode = paintMode,
+            active = activeCell,
+            timerStarted = timerStarted,
+            elapsedMs = elapsedMsNow(),
+            penaltySeconds = penaltySeconds,
+            nextPenaltySeconds = nextPenaltySeconds,
+        )
+        prefs.edit()
+            .putString(KEY_SAVED_GAME, SavedGameCodec.encode(saved))
+            .apply()
+    }
+
+    private fun clearSavedGame() {
+        prefs.edit().remove(KEY_SAVED_GAME).apply()
+    }
+
+    private fun restoreSavedGame() {
+        val raw = prefs.getString(KEY_SAVED_GAME, null)
+        if (raw == null) return
+        val saved = SavedGameCodec.decode(raw)
+        if (saved == null) {
+            clearSavedGame()
+            return
+        }
+        try {
+            val solution = BoardMap.fromMask(saved.width, saved.height, saved.solutionMask)
+            val restored = GameEngine(solution)
+            restored.restoreSnapshot(saved.cells, saved.undo)
+
+            engine = restored
+            paintMode = saved.mode
+            activeCell = saved.active?.takeIf { restored.inBounds(it.x, it.y) }
+            timerStarted = saved.timerStarted
+            timerAccumulatedMs = saved.elapsedMs
+            timerStartedAtMs = 0L
+            timerRunning = false
+            penaltySeconds = saved.penaltySeconds
+            nextPenaltySeconds = saved.nextPenaltySeconds.coerceIn(10, PENALTY_CAP_SECONDS)
+            elapsedSeconds = if (timerStarted) displayedSeconds() else 0
+            refreshUi()
+            if (timerStarted) updateTimerRunning()
+        } catch (_: Exception) {
+            // Несовместимое/испорченное сохранение просто забываем.
+            clearSavedGame()
+        }
     }
 
     fun maxManualCols(): Int =
@@ -374,6 +440,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             won = snapshot.won,
             winDialogVisible = winDialogVisible,
         )
+        saveCurrentGame()
     }
 
     // ── таймер ───────────────────────────────────────────────────────────────
@@ -413,8 +480,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun launchTicker() {
         tickerJob?.cancel()
         tickerJob = viewModelScope.launch {
+            var lastSavedAt = SystemClock.elapsedRealtime()
             while (isActive) {
                 elapsedSeconds = displayedSeconds()
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastSavedAt >= 5_000L) {
+                    saveCurrentGame()
+                    lastSavedAt = now
+                }
                 delay(200)
             }
         }
@@ -444,6 +517,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (game != null && game.won) {
             recordWin(game.width, game.height, elapsedSeconds)
         }
+        clearSavedGame()
     }
 
     private fun resetTimer() {
@@ -463,6 +537,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (hostActive == active) return
         hostActive = active
         updateTimerRunning()
+        saveCurrentGame()
     }
 
     /** Открыты настройки или окно «О программе» — время не должно бежать. */
@@ -470,6 +545,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (overlayVisible == visible) return
         overlayVisible = visible
         updateTimerRunning()
+        saveCurrentGame()
     }
 
     override fun onCleared() {
@@ -483,6 +559,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_COLS = "cols"
         private const val KEY_ROWS = "rows"
         private const val KEY_RECORDS = "records_v1"
+        private const val KEY_SAVED_GAME = "saved_game_v1"
         private const val PENALTY_CAP_SECONDS = 60 * 60
     }
 }

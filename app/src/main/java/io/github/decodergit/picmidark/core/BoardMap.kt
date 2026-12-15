@@ -46,6 +46,19 @@ class BoardMap private constructor(
         }
     }
 
+    /** Компактное решение для сохранения партии: '1' — квадратик. */
+    fun toMask(): String = buildString(boxes.size) {
+        for (isBox in boxes) append(if (isBox) '1' else '0')
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is BoardMap) return false
+        return width == other.width && height == other.height && boxes.contentEquals(other.boxes)
+    }
+
+    override fun hashCode(): Int = 31 * (31 * width + height) + boxes.contentHashCode()
+
     private fun index(x: Int, y: Int): Int {
         if (x !in 0 until width || y !in 0 until height) {
             throw IndexOutOfBoundsException("Cell ($x, $y) outside $width x $height")
@@ -80,6 +93,21 @@ class BoardMap private constructor(
                 boxes[indices[i]] = true
             }
             return BoardMap(boxes = boxes, width = width, height = height)
+        }
+
+        /** Решение из маски '0'/'1', сохранённой вместе с партией. */
+        fun fromMask(width: Int, height: Int, mask: String): BoardMap {
+            require(width > 0 && height > 0) { "width and height must be positive" }
+            require(mask.length == width * height) { "mask size mismatch" }
+            val boxes = BooleanArray(mask.length)
+            for (i in mask.indices) {
+                boxes[i] = when (mask[i]) {
+                    '1' -> true
+                    '0' -> false
+                    else -> throw IllegalArgumentException("mask must contain only 0 and 1")
+                }
+            }
+            return BoardMap(boxes, width, height)
         }
 
         /** Тестовая/ручная доска: '#' — закрашенная клетка, остальное — пусто. */
