@@ -567,20 +567,21 @@ def header_c(timer):
 
 
 def dock_c(prefix):
+    """Финальный вариант: отмена слева, квадратик по центру, крестик справа."""
     parts = [
-        # левая активная кнопка
-        f'<circle cx="64" cy="716" r="41" fill="none" stroke="{FILL1}" '
-        f'stroke-width="1.4" opacity="0.38"/>',
-        f'<circle cx="64" cy="716" r="36" fill="url(#{prefix}-grad)"/>',
-        square_icon(64, 716, 26, active=True),
-        # центральная отмена
-        f'<circle cx="180" cy="716" r="24" fill="{SURFACE}" '
-        f'stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>',
-        undo_icon(180, 716, 21, opacity=0.9),
-        # правая кнопка
-        f'<circle cx="296" cy="716" r="36" fill="{SURFACE}" '
+        # отмена слева
+        f'<circle cx="60" cy="716" r="36" fill="{SURFACE}" '
         f'stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>',
-        cross_icon(296, 716, 12.4, "#b3bdd0", 3.4),
+        undo_icon(60, 716, 22, opacity=0.9),
+        # квадратик по центру, активный
+        f'<circle cx="180" cy="716" r="41" fill="none" stroke="{FILL1}" '
+        f'stroke-width="1.4" opacity="0.38"/>',
+        f'<circle cx="180" cy="716" r="36" fill="url(#{prefix}-grad)"/>',
+        square_icon(180, 716, 26, active=True),
+        # крестик справа
+        f'<circle cx="300" cy="716" r="36" fill="{SURFACE}" '
+        f'stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>',
+        cross_icon(300, 716, 12.4, "#b3bdd0", 3.4),
     ]
     return "".join(parts)
 
@@ -676,8 +677,8 @@ CAPTIONS = {
     "c": (
         "C · «Погружение»",
         [
-            "Компактная шапка, две большие кнопки по углам, ячейки крупнее.",
-            "Для одной руки и больших досок; подсказка уезжает наверх.",
+            "Три крупные кнопки: отмена слева, квадратик по центру.",
+            "Крестик справа, подсказка вверху. Выбранный вариант.",
         ],
     ),
 }
