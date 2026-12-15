@@ -53,6 +53,26 @@ class GridSizingTest {
         assertTrue("coverage=$coverage", coverage > 0.8f)
     }
 
+    @Test fun autoDimensionsAvoidOverlyRareGrid() {
+        val width = 328f
+        val height = 476f
+        val dims = GridSizing.pickAutoDimensions(width, height)
+        val game = GridSizing.generateGame(
+            cols = dims.cols,
+            rows = dims.rows,
+            availableWidthDp = width,
+            availableHeightDp = height,
+            minCellDp = GridSizing.AUTO_CELL_DP,
+            random = Random(7),
+        )
+        val clues = game.solutionClues()
+        val units = GridSizing.clueUnits(clues.rows, clues.cols)
+        val cell = GridSizing.cellSizeDp(width, height, dims.cols, dims.rows, units)
+        assertTrue("cell=$cell dims=${dims.cols}x${dims.rows}", cell <= GridSizing.MAX_AUTO_CELL_DP + 0.01f)
+        assertTrue("dims=${dims.cols}x${dims.rows}", dims.cols >= 8)
+        assertTrue("dims=${dims.cols}x${dims.rows}", dims.rows >= 11)
+    }
+
     @Test fun generatedManualGridRespectsMinCell() {
         val game = GridSizing.generateGame(
             cols = 10,

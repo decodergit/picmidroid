@@ -30,6 +30,9 @@ object GridSizing {
     /** Желаемый размер клетки при автоматическом подборе. */
     const val AUTO_CELL_DP = 24f
 
+    /** Верхний предел клетки в авторежиме: не даём сетке стать слишком редкой. */
+    const val MAX_AUTO_CELL_DP = 32f
+
     // Пропорции, общие для подбора и отрисовки. Чуть консервативнее
     // реальных метрик Roboto, чтобы текст гарантированно помещался.
     const val CLUE_FONT_RATIO = 0.48f
@@ -136,12 +139,12 @@ object GridSizing {
                 val coverage = coveredArea / (availableWidthDp * availableHeightDp)
                 val candidate = Candidate(cols, rows, cell, coverage)
 
-                if (cell >= autoCellDp - 0.001f) {
+                if (cell >= autoCellDp - 0.001f && cell <= MAX_AUTO_CELL_DP + 0.001f) {
                     if (best == null || candidate.coverage > best.coverage + 1e-4f) {
                         best = candidate
                     }
                 }
-                if (cell >= MIN_CELL_DP - 0.001f) {
+                if (cell >= MIN_CELL_DP - 0.001f && cell <= MAX_AUTO_CELL_DP + 0.001f) {
                     if (bestFallback == null || candidate.coverage > bestFallback.coverage + 1e-4f) {
                         bestFallback = candidate
                     }
