@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PicmiDark" parent="Theme.PicmiDark.Base">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">@color/picmi_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    </style>
+</resources>

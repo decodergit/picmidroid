@@ -36,3 +36,4 @@ __pycache__/
 # Локальные настройки Android-инструментов
 .android/
 .home/
+.run/

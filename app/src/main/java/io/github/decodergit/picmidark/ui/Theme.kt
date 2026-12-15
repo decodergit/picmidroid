@@ -1,3 +1,7 @@
+/*
+ * Picmi Dark for Android
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 package io.github.decodergit.picmidark.ui
 
 import androidx.compose.material3.MaterialTheme
