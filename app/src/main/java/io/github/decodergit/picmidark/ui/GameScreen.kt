@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -475,6 +476,7 @@ private fun WinDialog(
 
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = PicmiSurfaceHi,
@@ -494,6 +496,16 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     color = PicmiText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "GitHub: github.com/decodergit",
+                    color = PicmiAccent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable(role = Role.Button) {
+                        uriHandler.openUri("https://github.com/decodergit")
+                    },
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(

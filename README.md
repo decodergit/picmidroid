@@ -101,7 +101,7 @@ design/concepts/ макеты из первого обсуждения
 
 Код распространяется под **GPL-2.0-or-later**, как и picmi-dark / KDE Picmi.
 Логика подсказок и правила портированы из Picmi 25.12.0 (Jakob Gruber и
-участники KDE). Оформление форка — decodergit. Исходники upstream:
+участники KDE). Оформление форка — decodergit, GitHub: [github.com/decodergit](https://github.com/decodergit). Исходники upstream:
 [games/picmi](https://invent.kde.org/games/picmi).
 
 Полный текст лицензии — в [LICENSE](LICENSE), авторы — в [AUTHORS](AUTHORS).
