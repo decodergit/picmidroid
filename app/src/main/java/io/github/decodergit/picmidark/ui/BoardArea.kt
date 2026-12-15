@@ -369,10 +369,11 @@ private fun DrawScope.drawClues(state: GameUiState, geometry: BoardGeometry) {
         val clues = state.rowClues.getOrNull(r) ?: continue
         if (clues.isEmpty()) continue
         val right = boardLeft - rowGap
+        val numberGap = paint.measureText(" ") + clueFont * 0.10f
         var totalWidth = 0f
         for (i in clues.indices) {
             totalWidth += paint.measureText(clues[i].value.toString())
-            if (i < clues.size - 1) totalWidth += paint.measureText(" ")
+            if (i < clues.size - 1) totalWidth += numberGap
         }
         var x = right - totalWidth
         val baseline = boardTop + r * cell + cell / 2f + clueFont * 0.34f
@@ -382,7 +383,7 @@ private fun DrawScope.drawClues(state: GameUiState, geometry: BoardGeometry) {
             val value = clue.value.toString()
             drawContext.canvas.nativeCanvas.drawText(value, x, baseline, paint)
             x += paint.measureText(value)
-            if (i < clues.size - 1) x += paint.measureText(" ")
+            if (i < clues.size - 1) x += numberGap
         }
     }
 
