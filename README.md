@@ -3,6 +3,8 @@
 Нативная Android-версия [picmi-dark](https://github.com/decodergit/picmi-dark) —
 тёмной нонограммы (японского кроссворда), форка KDE Picmi 25.12.0.
 
+Исходники этой версии: [github.com/decodergit/picmidroid](https://github.com/decodergit/picmidroid).
+
 Приложение на Kotlin + Jetpack Compose. Только случайные уровни: число
 столбцов и строк подбирается под экран, чтобы сетка с подсказками занимала
 максимум места. Ориентация — портретная.

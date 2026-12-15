@@ -56,5 +56,14 @@ class PersistenceTest {
         assertEquals(8, withSettings.settings.cols)
         assertEquals(10, withSettings.settings.rows)
         assertTrue(withSettings.uiState.hasGame)
+        // Смена настроек не выбросила текущую партию.
+        assertEquals(first.uiState.cols, withSettings.uiState.cols)
+        assertEquals(first.uiState.rows, withSettings.uiState.rows)
+
+        // Следующая новая игра уже использует сохранённый размер.
+        withSettings.setPlayArea(328f, 476f)
+        withSettings.newGame()
+        assertEquals(8, withSettings.uiState.cols)
+        assertEquals(10, withSettings.uiState.rows)
     }
 }
