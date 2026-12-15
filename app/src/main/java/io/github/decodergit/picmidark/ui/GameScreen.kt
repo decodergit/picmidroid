@@ -83,6 +83,7 @@ internal fun formatElapsed(totalSeconds: Int): String {
 @Composable
 fun GameScreen(
     viewModel: GameViewModel,
+    onOpenRecords: () -> Unit,
     onOpenSettings: () -> Unit,
     onShowAbout: () -> Unit,
 ) {
@@ -97,6 +98,7 @@ fun GameScreen(
         GameHeader(
             state = state,
             viewModel = viewModel,
+            onOpenRecords = onOpenRecords,
             onOpenSettings = onOpenSettings,
             onShowAbout = onShowAbout,
         )
@@ -115,13 +117,19 @@ fun GameScreen(
             }
 
             if (state.hasGame) {
-                BoardArea(
-                    state = state,
-                    viewModel = viewModel,
-                    availableWidthDp = availableWidthDp,
-                    availableHeightDp = availableHeightDp,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                Box(Modifier.fillMaxSize()) {
+                    BoardArea(
+                        state = state,
+                        viewModel = viewModel,
+                        availableWidthDp = availableWidthDp,
+                        availableHeightDp = availableHeightDp,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    OverviewThumbnail(
+                        state = state,
+                        modifier = Modifier.align(Alignment.TopStart),
+                    )
+                }
             }
         }
 
@@ -146,6 +154,7 @@ fun GameScreen(
 private fun GameHeader(
     state: GameUiState,
     viewModel: GameViewModel,
+    onOpenRecords: () -> Unit,
     onOpenSettings: () -> Unit,
     onShowAbout: () -> Unit,
 ) {
@@ -214,6 +223,13 @@ private fun GameHeader(
                     onClick = {
                         menuExpanded = false
                         viewModel.newGame()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Рекорды", color = PicmiText) },
+                    onClick = {
+                        menuExpanded = false
+                        onOpenRecords()
                     },
                 )
                 DropdownMenuItem(

@@ -16,9 +16,11 @@ import androidx.lifecycle.viewModelScope
 import io.github.decodergit.picmidark.core.CellPos
 import io.github.decodergit.picmidark.core.CellState
 import io.github.decodergit.picmidark.core.GameEngine
+import io.github.decodergit.picmidark.core.GameRecord
 import io.github.decodergit.picmidark.core.GridSize
 import io.github.decodergit.picmidark.core.GridSizing
 import io.github.decodergit.picmidark.core.PaintMode
+import io.github.decodergit.picmidark.core.RecordsCodec
 import io.github.decodergit.picmidark.core.Streak
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -66,6 +68,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     var settings by mutableStateOf(loadSettings())
+        private set
+
+    var records by mutableStateOf(loadRecords())
         private set
 
     var playArea by mutableStateOf<PlayArea?>(null)
@@ -206,6 +211,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .putBoolean(KEY_AUTO, settings.auto)
             .putInt(KEY_COLS, settings.cols)
             .putInt(KEY_ROWS, settings.rows)
+            .apply()
+    }
+
+    private fun loadRecords(): List<GameRecord> =
+        RecordsCodec.decode(prefs.getString(KEY_RECORDS, null))
+
+    private fun recordWin(cols: Int, rows: Int, seconds: Int) {
+        val updated = RecordsCodec.withCompletion(records, cols, rows, seconds)
+        records = updated
+        prefs.edit()
+            .putString(KEY_RECORDS, RecordsCodec.encode(updated))
             .apply()
     }
 
@@ -423,6 +439,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         tickerJob?.cancel()
         tickerJob = null
         if (timerStarted) elapsedSeconds = displayedSeconds()
+
+        val game = engine
+        if (game != null && game.won) {
+            recordWin(game.width, game.height, elapsedSeconds)
+        }
     }
 
     private fun resetTimer() {
@@ -461,6 +482,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_AUTO = "auto_size"
         private const val KEY_COLS = "cols"
         private const val KEY_ROWS = "rows"
+        private const val KEY_RECORDS = "records_v1"
         private const val PENALTY_CAP_SECONDS = 60 * 60
     }
 }

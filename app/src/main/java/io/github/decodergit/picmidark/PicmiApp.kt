@@ -23,11 +23,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.decodergit.picmidark.ui.AboutDialog
 import io.github.decodergit.picmidark.ui.GameScreen
 import io.github.decodergit.picmidark.ui.PicmiBackground
+import io.github.decodergit.picmidark.ui.RecordsScreen
 import io.github.decodergit.picmidark.ui.SettingsScreen
 
 @Composable
 fun PicmiApp(viewModel: GameViewModel = viewModel()) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showRecords by rememberSaveable { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -45,8 +47,8 @@ fun PicmiApp(viewModel: GameViewModel = viewModel()) {
         }
     }
 
-    DisposableEffect(showSettings, showAbout) {
-        viewModel.setOverlayVisible(showSettings || showAbout)
+    DisposableEffect(showSettings, showRecords, showAbout) {
+        viewModel.setOverlayVisible(showSettings || showRecords || showAbout)
         onDispose {
             viewModel.setOverlayVisible(false)
         }
@@ -63,9 +65,16 @@ fun PicmiApp(viewModel: GameViewModel = viewModel()) {
                 viewModel = viewModel,
                 onClose = { showSettings = false },
             )
+        } else if (showRecords) {
+            BackHandler { showRecords = false }
+            RecordsScreen(
+                viewModel = viewModel,
+                onClose = { showRecords = false },
+            )
         } else {
             GameScreen(
                 viewModel = viewModel,
+                onOpenRecords = { showRecords = true },
                 onOpenSettings = { showSettings = true },
                 onShowAbout = { showAbout = true },
             )
